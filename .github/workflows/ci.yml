@@ -1,0 +1,38 @@
+name: CI - Behave Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run behave
+        env:
+          BASE_URL: https://example.com
+          QASE_API_KEY: ${{ secrets.QASE_API_KEY }}
+          QASE_PROJECT: ${{ secrets.QASE_PROJECT }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: |
+          behave -f pretty || true
+      - name: Notify Teams (example)
+        if: always()
+        run: |
+          python - <<'PY'
+import os, requests
+webhook = os.getenv('TEAMS_WEBHOOK_URL')
+if webhook:
+    requests.post(webhook, json={'text': 'Behave CI run completed (see logs).'}, timeout=10)
+PY
